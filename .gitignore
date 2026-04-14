@@ -4,6 +4,8 @@ frontend/dist
 
 # backend
 backend/target
+backend/.m2
+backend-starter.zip
 
 # env
 .env
