@@ -4,11 +4,24 @@ import PageHeader from '../components/PageHeader'
 import StatusMessage from '../components/StatusMessage'
 import {
   createProfile,
+  createProject,
+  createSkill,
+  createCertificate,
+  deleteContactMessage,
+  deleteProject,
+  deleteSkill,
+  deleteCertificate,
+  fetchAdminContactMessages,
+  fetchAdminSession,
   fetchCertificates,
   fetchProfiles,
   fetchProjects,
   fetchSkills,
+  updateContactMessageReadStatus,
   updateProfile,
+  updateProject,
+  updateSkill,
+  updateCertificate,
 } from '../services/portfolioService'
 
 const adminSections = [
@@ -32,6 +45,7 @@ const emptyProfile = {
 }
 
 const emptyProject = {
+  id: '',
   title: '',
   description: '',
   technologies: '',
@@ -41,12 +55,14 @@ const emptyProject = {
 }
 
 const emptySkill = {
+  id: '',
   name: '',
   category: '',
   level: '',
 }
 
 const emptyCertificate = {
+  id: '',
   title: '',
   issuer: '',
   issueDate: '',
@@ -59,9 +75,19 @@ function AdminDashboardPage() {
   const [projectDrafts, setProjectDrafts] = useState([])
   const [skillDrafts, setSkillDrafts] = useState([])
   const [certificateDrafts, setCertificateDrafts] = useState([])
+  const [messages, setMessages] = useState([])
+  const [adminSession, setAdminSession] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSavingProfile, setIsSavingProfile] = useState(false)
+  const [savingProjectIndex, setSavingProjectIndex] = useState(null)
+  const [deletingProjectIndex, setDeletingProjectIndex] = useState(null)
+  const [savingSkillIndex, setSavingSkillIndex] = useState(null)
+  const [deletingSkillIndex, setDeletingSkillIndex] = useState(null)
+  const [savingCertificateIndex, setSavingCertificateIndex] = useState(null)
+  const [deletingCertificateIndex, setDeletingCertificateIndex] = useState(null)
+  const [updatingMessageId, setUpdatingMessageId] = useState('')
+  const [deletingMessageId, setDeletingMessageId] = useState('')
   const [notice, setNotice] = useState({ type: '', message: '' })
 
   useEffect(() => {
@@ -70,11 +96,22 @@ function AdminDashboardPage() {
       setError('')
 
       try {
-        const [profiles, projects, skills, certificates] = await Promise.all([
+        const session = await fetchAdminSession()
+        setAdminSession(session)
+
+        if (!session.devMode && !session.admin) {
+          setError(
+            'Sign in through Admin Login with your authorized Google account before opening the dashboard.'
+          )
+          return
+        }
+
+        const [profiles, projects, skills, certificates, adminMessages] = await Promise.all([
           fetchProfiles(),
           fetchProjects(),
           fetchSkills(),
           fetchCertificates(),
+          fetchAdminContactMessages(),
         ])
 
         const primaryProfile = profiles[0] ?? null
@@ -125,9 +162,11 @@ function AdminDashboardPage() {
             credentialUrl: certificate.credentialUrl ?? '',
           }))
         )
+
+        setMessages(adminMessages)
       } catch {
         setError(
-          'The dashboard could not load portfolio data from the backend. Make sure the public API is running before using this admin preview.'
+          'The dashboard could not load portfolio data from the backend. Make sure the backend is running in dev mode before using this admin workspace.'
         )
       } finally {
         setIsLoading(false)
@@ -140,7 +179,7 @@ function AdminDashboardPage() {
   function showPendingSaveNotice(sectionLabel) {
     setNotice({
       type: 'success',
-      message: `${sectionLabel} edits are ready in the UI, but saving to the protected admin API will be connected after Google OAuth is added.`,
+      message: `${sectionLabel} actions are working in dev mode right now. Google OAuth will protect the same admin APIs later.`,
     })
   }
 
@@ -199,6 +238,104 @@ function AdminDashboardPage() {
     )
   }
 
+  async function handleProjectSave(index) {
+    const projectDraft = projectDrafts[index]
+    if (!projectDraft) {
+      return
+    }
+
+    setNotice({ type: '', message: '' })
+    setSavingProjectIndex(index)
+
+    const projectPayload = {
+      title: projectDraft.title,
+      description: projectDraft.description,
+      technologies: projectDraft.technologies
+        .split(',')
+        .map((technology) => technology.trim())
+        .filter(Boolean),
+      githubUrl: projectDraft.githubUrl.trim() || null,
+      liveDemoUrl: projectDraft.liveDemoUrl.trim() || null,
+      featured: Boolean(projectDraft.featured),
+    }
+
+    try {
+      const savedProject = projectDraft.id
+        ? await updateProject(projectDraft.id, projectPayload)
+        : await createProject(projectPayload)
+
+      setProjectDrafts((currentDrafts) =>
+        currentDrafts.map((draft, draftIndex) =>
+          draftIndex === index
+            ? {
+                id: savedProject.id ?? '',
+                title: savedProject.title ?? '',
+                description: savedProject.description ?? '',
+                technologies: (savedProject.technologies ?? []).join(', '),
+                githubUrl: savedProject.githubUrl ?? '',
+                liveDemoUrl: savedProject.liveDemoUrl ?? '',
+                featured: Boolean(savedProject.featured),
+              }
+            : draft
+        )
+      )
+      setNotice({
+        type: 'success',
+        message: `Project "${savedProject.title}" was saved successfully.`,
+      })
+    } catch (saveError) {
+      setNotice({
+        type: 'error',
+        message:
+          saveError.message ||
+          'Project changes could not be saved. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setSavingProjectIndex(null)
+    }
+  }
+
+  async function handleProjectDelete(index) {
+    const projectDraft = projectDrafts[index]
+    if (!projectDraft) {
+      return
+    }
+
+    if (!projectDraft.id) {
+      setProjectDrafts((currentDrafts) =>
+        currentDrafts.filter((_, draftIndex) => draftIndex !== index)
+      )
+      setNotice({
+        type: 'success',
+        message: 'Unsaved project draft was removed.',
+      })
+      return
+    }
+
+    setNotice({ type: '', message: '' })
+    setDeletingProjectIndex(index)
+
+    try {
+      await deleteProject(projectDraft.id)
+      setProjectDrafts((currentDrafts) =>
+        currentDrafts.filter((_, draftIndex) => draftIndex !== index)
+      )
+      setNotice({
+        type: 'success',
+        message: `Project "${projectDraft.title}" was deleted successfully.`,
+      })
+    } catch (deleteError) {
+      setNotice({
+        type: 'error',
+        message:
+          deleteError.message ||
+          'Project could not be deleted. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setDeletingProjectIndex(null)
+    }
+  }
+
   function updateSkillDraft(index, field, value) {
     setSkillDrafts((currentDrafts) =>
       currentDrafts.map((draft, draftIndex) =>
@@ -207,12 +344,238 @@ function AdminDashboardPage() {
     )
   }
 
+  async function handleSkillSave(index) {
+    const skillDraft = skillDrafts[index]
+    if (!skillDraft) {
+      return
+    }
+
+    setNotice({ type: '', message: '' })
+    setSavingSkillIndex(index)
+
+    const skillPayload = {
+      name: skillDraft.name,
+      category: skillDraft.category,
+      level: skillDraft.level,
+    }
+
+    try {
+      const savedSkill = skillDraft.id
+        ? await updateSkill(skillDraft.id, skillPayload)
+        : await createSkill(skillPayload)
+
+      setSkillDrafts((currentDrafts) =>
+        currentDrafts.map((draft, draftIndex) =>
+          draftIndex === index
+            ? {
+                id: savedSkill.id ?? '',
+                name: savedSkill.name ?? '',
+                category: savedSkill.category ?? '',
+                level: savedSkill.level ?? '',
+              }
+            : draft
+        )
+      )
+      setNotice({
+        type: 'success',
+        message: `Skill "${savedSkill.name}" was saved successfully.`,
+      })
+    } catch (saveError) {
+      setNotice({
+        type: 'error',
+        message:
+          saveError.message ||
+          'Skill changes could not be saved. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setSavingSkillIndex(null)
+    }
+  }
+
+  async function handleSkillDelete(index) {
+    const skillDraft = skillDrafts[index]
+    if (!skillDraft) {
+      return
+    }
+
+    if (!skillDraft.id) {
+      setSkillDrafts((currentDrafts) => currentDrafts.filter((_, draftIndex) => draftIndex !== index))
+      setNotice({
+        type: 'success',
+        message: 'Unsaved skill draft was removed.',
+      })
+      return
+    }
+
+    setNotice({ type: '', message: '' })
+    setDeletingSkillIndex(index)
+
+    try {
+      await deleteSkill(skillDraft.id)
+      setSkillDrafts((currentDrafts) => currentDrafts.filter((_, draftIndex) => draftIndex !== index))
+      setNotice({
+        type: 'success',
+        message: `Skill "${skillDraft.name}" was deleted successfully.`,
+      })
+    } catch (deleteError) {
+      setNotice({
+        type: 'error',
+        message:
+          deleteError.message ||
+          'Skill could not be deleted. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setDeletingSkillIndex(null)
+    }
+  }
+
   function updateCertificateDraft(index, field, value) {
     setCertificateDrafts((currentDrafts) =>
       currentDrafts.map((draft, draftIndex) =>
         draftIndex === index ? { ...draft, [field]: value } : draft
       )
     )
+  }
+
+  async function handleCertificateSave(index) {
+    const certificateDraft = certificateDrafts[index]
+    if (!certificateDraft) {
+      return
+    }
+
+    setNotice({ type: '', message: '' })
+    setSavingCertificateIndex(index)
+
+    const certificatePayload = {
+      title: certificateDraft.title,
+      issuer: certificateDraft.issuer,
+      issueDate: certificateDraft.issueDate,
+      credentialUrl: certificateDraft.credentialUrl.trim() || null,
+    }
+
+    try {
+      const savedCertificate = certificateDraft.id
+        ? await updateCertificate(certificateDraft.id, certificatePayload)
+        : await createCertificate(certificatePayload)
+
+      setCertificateDrafts((currentDrafts) =>
+        currentDrafts.map((draft, draftIndex) =>
+          draftIndex === index
+            ? {
+                id: savedCertificate.id ?? '',
+                title: savedCertificate.title ?? '',
+                issuer: savedCertificate.issuer ?? '',
+                issueDate: savedCertificate.issueDate ?? '',
+                credentialUrl: savedCertificate.credentialUrl ?? '',
+              }
+            : draft
+        )
+      )
+      setNotice({
+        type: 'success',
+        message: `Certificate "${savedCertificate.title}" was saved successfully.`,
+      })
+    } catch (saveError) {
+      setNotice({
+        type: 'error',
+        message:
+          saveError.message ||
+          'Certificate changes could not be saved. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setSavingCertificateIndex(null)
+    }
+  }
+
+  async function handleCertificateDelete(index) {
+    const certificateDraft = certificateDrafts[index]
+    if (!certificateDraft) {
+      return
+    }
+
+    if (!certificateDraft.id) {
+      setCertificateDrafts((currentDrafts) =>
+        currentDrafts.filter((_, draftIndex) => draftIndex !== index)
+      )
+      setNotice({
+        type: 'success',
+        message: 'Unsaved certificate draft was removed.',
+      })
+      return
+    }
+
+    setNotice({ type: '', message: '' })
+    setDeletingCertificateIndex(index)
+
+    try {
+      await deleteCertificate(certificateDraft.id)
+      setCertificateDrafts((currentDrafts) =>
+        currentDrafts.filter((_, draftIndex) => draftIndex !== index)
+      )
+      setNotice({
+        type: 'success',
+        message: `Certificate "${certificateDraft.title}" was deleted successfully.`,
+      })
+    } catch (deleteError) {
+      setNotice({
+        type: 'error',
+        message:
+          deleteError.message ||
+          'Certificate could not be deleted. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setDeletingCertificateIndex(null)
+    }
+  }
+
+  async function handleToggleMessageRead(messageId, nextReadState) {
+    setNotice({ type: '', message: '' })
+    setUpdatingMessageId(messageId)
+
+    try {
+      const updatedMessage = await updateContactMessageReadStatus(messageId, nextReadState)
+      setMessages((currentMessages) =>
+        currentMessages.map((message) => (message.id === messageId ? updatedMessage : message))
+      )
+      setNotice({
+        type: 'success',
+        message: `Message was marked as ${nextReadState ? 'read' : 'unread'}.`,
+      })
+    } catch (updateError) {
+      setNotice({
+        type: 'error',
+        message:
+          updateError.message ||
+          'Message status could not be updated. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setUpdatingMessageId('')
+    }
+  }
+
+  async function handleDeleteMessage(messageId) {
+    setNotice({ type: '', message: '' })
+    setDeletingMessageId(messageId)
+
+    try {
+      await deleteContactMessage(messageId)
+      setMessages((currentMessages) =>
+        currentMessages.filter((message) => message.id !== messageId)
+      )
+      setNotice({
+        type: 'success',
+        message: 'Message was deleted successfully.',
+      })
+    } catch (deleteError) {
+      setNotice({
+        type: 'error',
+        message:
+          deleteError.message ||
+          'Message could not be deleted. Make sure the backend is running in dev mode.',
+      })
+    } finally {
+      setDeletingMessageId('')
+    }
   }
 
   function renderSection() {
@@ -295,12 +658,15 @@ function AdminDashboardPage() {
         <section className="space-y-4">
           <DashboardSectionHeader
             title="Project Management"
-            description="Review and edit each project card before we connect create, update, and delete actions to the protected admin API."
-            actionLabel="Save Projects"
+            description="Create, edit, and delete project cards directly from the dashboard in dev mode. These same actions will later stay behind Google OAuth in production."
+            actionLabel="Projects Ready"
             onAction={() => showPendingSaveNotice('Project')}
             secondaryActionLabel="Add Draft Project"
             onSecondaryAction={() =>
-              setProjectDrafts((currentDrafts) => [...currentDrafts, { ...emptyProject }])
+              setProjectDrafts((currentDrafts) => [
+                ...currentDrafts,
+                { ...emptyProject, id: '' },
+              ])
             }
           />
 
@@ -350,6 +716,28 @@ function AdminDashboardPage() {
                   />
                   Mark as featured project
                 </label>
+                <div className="md:col-span-2 flex flex-wrap gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleProjectSave(index)}
+                    disabled={savingProjectIndex === index}
+                    className="rounded-full bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    {savingProjectIndex === index ? 'Saving...' : 'Save Project'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleProjectDelete(index)}
+                    disabled={deletingProjectIndex === index}
+                    className="rounded-full border border-red-200 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50"
+                  >
+                    {deletingProjectIndex === index
+                      ? 'Deleting...'
+                      : project.id
+                        ? 'Delete Project'
+                        : 'Remove Draft'}
+                  </button>
+                </div>
               </div>
             </article>
           ))}
@@ -362,11 +750,13 @@ function AdminDashboardPage() {
         <section className="space-y-4">
           <DashboardSectionHeader
             title="Skill Management"
-            description="Maintain your skill list and categories in one place before we connect live save support."
-            actionLabel="Save Skills"
+            description="Create, edit, and delete skills directly from the dashboard in dev mode. These same actions will remain protected behind Google OAuth later."
+            actionLabel="Skills Ready"
             onAction={() => showPendingSaveNotice('Skill')}
             secondaryActionLabel="Add Draft Skill"
-            onSecondaryAction={() => setSkillDrafts((currentDrafts) => [...currentDrafts, { ...emptySkill }])}
+            onSecondaryAction={() =>
+              setSkillDrafts((currentDrafts) => [...currentDrafts, { ...emptySkill, id: '' }])
+            }
           />
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -391,6 +781,28 @@ function AdminDashboardPage() {
                     value={skill.level}
                     onChange={(value) => updateSkillDraft(index, 'level', value)}
                   />
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSkillSave(index)}
+                      disabled={savingSkillIndex === index}
+                      className="rounded-full bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                    >
+                      {savingSkillIndex === index ? 'Saving...' : 'Save Skill'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSkillDelete(index)}
+                      disabled={deletingSkillIndex === index}
+                      className="rounded-full border border-red-200 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50"
+                    >
+                      {deletingSkillIndex === index
+                        ? 'Deleting...'
+                        : skill.id
+                          ? 'Delete Skill'
+                          : 'Remove Draft'}
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
@@ -404,12 +816,15 @@ function AdminDashboardPage() {
         <section className="space-y-4">
           <DashboardSectionHeader
             title="Certificate Management"
-            description="Edit achievement and certification entries before secure admin save support is enabled."
-            actionLabel="Save Certificates"
+            description="Create, edit, and delete certificate entries directly from the dashboard in dev mode. These same actions will remain behind Google OAuth later."
+            actionLabel="Certificates Ready"
             onAction={() => showPendingSaveNotice('Certificate')}
             secondaryActionLabel="Add Draft Certificate"
             onSecondaryAction={() =>
-              setCertificateDrafts((currentDrafts) => [...currentDrafts, { ...emptyCertificate }])
+              setCertificateDrafts((currentDrafts) => [
+                ...currentDrafts,
+                { ...emptyCertificate, id: '' },
+              ])
             }
           />
 
@@ -440,6 +855,28 @@ function AdminDashboardPage() {
                   value={certificate.credentialUrl}
                   onChange={(value) => updateCertificateDraft(index, 'credentialUrl', value)}
                 />
+                <div className="md:col-span-2 flex flex-wrap gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCertificateSave(index)}
+                    disabled={savingCertificateIndex === index}
+                    className="rounded-full bg-brand-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    {savingCertificateIndex === index ? 'Saving...' : 'Save Certificate'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCertificateDelete(index)}
+                    disabled={deletingCertificateIndex === index}
+                    className="rounded-full border border-red-200 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50"
+                  >
+                    {deletingCertificateIndex === index
+                      ? 'Deleting...'
+                      : certificate.id
+                        ? 'Delete Certificate'
+                        : 'Remove Draft'}
+                  </button>
+                </div>
               </div>
             </article>
           ))}
@@ -448,18 +885,77 @@ function AdminDashboardPage() {
     }
 
     return (
-      <section className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-soft">
-        <h2 className="text-xl font-semibold text-brand-navy">Message Review</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-600">
-          Contact message review will be connected after admin authentication is enabled, because
-          those endpoints are protected under `/api/admin/contact-messages`.
-        </p>
-        <div className="mt-6 rounded-[1.25rem] border border-dashed border-slate-300 bg-slate-50 p-5">
-          <p className="text-sm leading-6 text-slate-600">
-            Next step here: add Google OAuth login, store the admin session, then load and manage
-            inbox messages safely from the backend.
-          </p>
-        </div>
+      <section className="space-y-4">
+        <DashboardSectionHeader
+          title="Message Review"
+          description="Review contact form submissions, mark messages as read or unread, and remove spam or resolved messages. These actions work in dev mode now and will stay protected by Google OAuth later."
+          actionLabel="Messages Ready"
+          onAction={() => showPendingSaveNotice('Message review')}
+        />
+
+        {messages.length === 0 ? (
+          <article className="rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-soft">
+            <p className="text-sm leading-6 text-slate-600">
+              No contact messages have been submitted yet. When someone uses the contact form,
+              their message will appear here.
+            </p>
+          </article>
+        ) : (
+          messages.map((message) => (
+            <article
+              key={message.id}
+              className="rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-soft"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h3 className="text-lg font-semibold text-brand-navy">{message.name}</h3>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        message.read
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-amber-100 text-amber-700'
+                      }`}
+                    >
+                      {message.read ? 'Read' : 'Unread'}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm font-medium text-slate-700">{message.email}</p>
+                  <p className="mt-1 text-xs uppercase tracking-[0.2em] text-slate-400">
+                    Submitted {formatMessageDate(message.submittedAt)}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleMessageRead(message.id, !message.read)}
+                    disabled={updatingMessageId === message.id}
+                    className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-accent hover:text-brand-accent"
+                  >
+                    {updatingMessageId === message.id
+                      ? 'Updating...'
+                      : message.read
+                        ? 'Mark as Unread'
+                        : 'Mark as Read'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteMessage(message.id)}
+                    disabled={deletingMessageId === message.id}
+                    className="rounded-full border border-red-200 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-50"
+                  >
+                    {deletingMessageId === message.id ? 'Deleting...' : 'Delete Message'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-5 rounded-[1.25rem] bg-slate-50 p-4">
+                <p className="text-sm leading-7 text-slate-700">{message.message}</p>
+              </div>
+            </article>
+          ))
+        )}
       </section>
     )
   }
@@ -469,8 +965,20 @@ function AdminDashboardPage() {
       <PageHeader
         eyebrow={pageContent.adminDashboard.eyebrow}
         title="Admin Dashboard Preview"
-        description="This dashboard now loads your current portfolio data and gives you an editable workspace. The next backend integration step is connecting these draft changes to authenticated admin save actions."
+        description="This dashboard now loads your current portfolio data and gives you an editable workspace. In dev mode it stays open locally, and outside dev mode it expects Google OAuth admin login."
       />
+
+      {adminSession && !adminSession.devMode ? (
+        <StatusMessage
+          title={adminSession.admin ? 'Authorized admin session' : 'Google admin login required'}
+          description={
+            adminSession.admin
+              ? `Signed in as ${adminSession.email || adminSession.name || 'the authorized admin account'}.`
+              : 'Use the Admin Login page to sign in with your authorized Google account before managing portfolio content.'
+          }
+          tone={adminSession.admin ? 'success' : 'warning'}
+        />
+      ) : null}
 
       {error ? (
         <StatusMessage title="Dashboard data unavailable" description={error} tone="error" />
@@ -515,6 +1023,17 @@ function AdminDashboardPage() {
       )}
     </div>
   )
+}
+
+function formatMessageDate(dateValue) {
+  if (!dateValue) {
+    return 'date unavailable'
+  }
+
+  return new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(dateValue))
 }
 
 function DashboardSectionHeader({
