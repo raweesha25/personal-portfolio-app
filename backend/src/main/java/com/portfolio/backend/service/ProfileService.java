@@ -37,7 +37,10 @@ public class ProfileService {
             .headline(request.headline().trim())
             .bio(request.bio().trim())
             .email(request.email().trim())
+            .phoneNumber(normalizeOptionalValue(request.phoneNumber()))
             .location(request.location().trim())
+            .githubUrl(normalizeOptionalValue(request.githubUrl()))
+            .linkedInUrl(normalizeOptionalValue(request.linkedInUrl()))
             .build();
 
         return toResponse(profileRepository.save(profile));
@@ -51,7 +54,10 @@ public class ProfileService {
         existingProfile.setHeadline(request.headline().trim());
         existingProfile.setBio(request.bio().trim());
         existingProfile.setEmail(request.email().trim());
+        existingProfile.setPhoneNumber(normalizeOptionalValue(request.phoneNumber()));
         existingProfile.setLocation(request.location().trim());
+        existingProfile.setGithubUrl(normalizeOptionalValue(request.githubUrl()));
+        existingProfile.setLinkedInUrl(normalizeOptionalValue(request.linkedInUrl()));
 
         return toResponse(profileRepository.save(existingProfile));
     }
@@ -71,7 +77,19 @@ public class ProfileService {
             profile.getHeadline(),
             profile.getBio(),
             profile.getEmail(),
-            profile.getLocation()
+            profile.getPhoneNumber(),
+            profile.getLocation(),
+            profile.getGithubUrl(),
+            profile.getLinkedInUrl()
         );
+    }
+
+    private String normalizeOptionalValue(String value) {
+        if (value == null) {
+            return null;
+        }
+
+        String trimmedValue = value.trim();
+        return trimmedValue.isEmpty() ? null : trimmedValue;
     }
 }

@@ -42,10 +42,13 @@ class ProfileControllerTest {
             new ProfileResponse(
                 "profile-1",
                 "Raweesha Madushani",
-                "Full-Stack Developer",
+                "Data Science Undergraduate",
                 "I build modern web applications.",
                 "raweesha@example.com",
-                "Colombo, Sri Lanka"
+                "+94 71 777 6610",
+                "Colombo, Sri Lanka",
+                "https://github.com/raweesha25",
+                "https://linkedin.com/in/raweesha-madushani"
             )
         ));
 
@@ -62,10 +65,13 @@ class ProfileControllerTest {
                 .content("""
                     {
                       "fullName": "Raweesha Madushani",
-                      "headline": "Full-Stack Developer",
+                      "headline": "Data Science Undergraduate",
                       "bio": "I build modern web applications.",
                       "email": "raweesha@example.com",
-                      "location": "Colombo, Sri Lanka"
+                      "phoneNumber": "+94 71 777 6610",
+                      "location": "Colombo, Sri Lanka",
+                      "githubUrl": "https://github.com/raweesha25",
+                      "linkedInUrl": "https://linkedin.com/in/raweesha-madushani"
                     }
                     """))
             .andExpect(status().isForbidden());
@@ -78,10 +84,13 @@ class ProfileControllerTest {
             new ProfileResponse(
                 "profile-1",
                 "Raweesha Madushani",
-                "Full-Stack Developer",
+                "Data Science Undergraduate",
                 "I build modern web applications.",
                 "raweesha@example.com",
-                "Colombo, Sri Lanka"
+                "+94 71 777 6610",
+                "Colombo, Sri Lanka",
+                "https://github.com/raweesha25",
+                "https://linkedin.com/in/raweesha-madushani"
             )
         );
 
@@ -90,15 +99,20 @@ class ProfileControllerTest {
                 .content("""
                     {
                       "fullName": "Raweesha Madushani",
-                      "headline": "Full-Stack Developer",
+                      "headline": "Data Science Undergraduate",
                       "bio": "I build modern web applications.",
                       "email": "raweesha@example.com",
-                      "location": "Colombo, Sri Lanka"
+                      "phoneNumber": "+94 71 777 6610",
+                      "location": "Colombo, Sri Lanka",
+                      "githubUrl": "https://github.com/raweesha25",
+                      "linkedInUrl": "https://linkedin.com/in/raweesha-madushani"
                     }
                     """))
             .andExpect(status().isCreated())
             .andExpect(header().string("Location", "/api/profiles/profile-1"))
-            .andExpect(jsonPath("$.headline").value("Full-Stack Developer"));
+            .andExpect(jsonPath("$.headline").value("Data Science Undergraduate"))
+            .andExpect(jsonPath("$.phoneNumber").value("+94 71 777 6610"))
+            .andExpect(jsonPath("$.githubUrl").value("https://github.com/raweesha25"));
     }
 
     @Test
@@ -111,10 +125,13 @@ class ProfileControllerTest {
             new ProfileResponse(
                 "profile-1",
                 "Raweesha Madushani",
-                "Senior Full-Stack Developer",
+                "Data Science Undergraduate",
                 "I build scalable portfolio systems.",
                 "raweesha@example.com",
-                "Sri Lanka"
+                "+94 71 777 6610",
+                "Sri Lanka",
+                "https://github.com/raweesha25",
+                "https://linkedin.com/in/raweesha-madushani"
             )
         );
 
@@ -123,15 +140,19 @@ class ProfileControllerTest {
                 .content("""
                     {
                       "fullName": "Raweesha Madushani",
-                      "headline": "Senior Full-Stack Developer",
+                      "headline": "Data Science Undergraduate",
                       "bio": "I build scalable portfolio systems.",
                       "email": "raweesha@example.com",
-                      "location": "Sri Lanka"
+                      "phoneNumber": "+94 71 777 6610",
+                      "location": "Sri Lanka",
+                      "githubUrl": "https://github.com/raweesha25",
+                      "linkedInUrl": "https://linkedin.com/in/raweesha-madushani"
                     }
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.headline").value("Senior Full-Stack Developer"))
-            .andExpect(jsonPath("$.location").value("Sri Lanka"));
+            .andExpect(jsonPath("$.headline").value("Data Science Undergraduate"))
+            .andExpect(jsonPath("$.location").value("Sri Lanka"))
+            .andExpect(jsonPath("$.linkedInUrl").value("https://linkedin.com/in/raweesha-madushani"));
     }
 
     @Test

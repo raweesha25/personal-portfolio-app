@@ -20,17 +20,25 @@ public class SecurityConfig {
     @Value("${app.frontend.url}")
     private String frontendUrl;
 
+    @Value("${app.security.dev-open-admin:false}")
+    private boolean devOpenAdmin;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .cors(cors -> {})
             .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
-                .requestMatchers("/", "/error", "/login/**", "/oauth2/**").permitAll()
-                .requestMatchers("/api/admin/**").authenticated()
-                .anyRequest().permitAll()
-            );
+            .authorizeHttpRequests(auth -> {
+                auth.requestMatchers(HttpMethod.GET, "/api/health").permitAll();
+                auth.requestMatchers("/", "/error", "/login/**", "/oauth2/**").permitAll();
+
+                if (devOpenAdmin) {
+                    auth.requestMatchers("/api/admin/profiles/**").permitAll();
+                }
+
+                auth.requestMatchers("/api/admin/**").authenticated();
+                auth.anyRequest().permitAll();
+            });
 
         return http.build();
     }

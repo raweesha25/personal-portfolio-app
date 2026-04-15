@@ -6,6 +6,9 @@ public record ProfileResponse(
     String headline,
     String bio,
     String email,
-    String location
+    String phoneNumber,
+    String location,
+    String githubUrl,
+    String linkedInUrl
 ) {
 }

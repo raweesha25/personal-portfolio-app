@@ -21,5 +21,8 @@ public class Profile {
     private String headline;
     private String bio;
     private String email;
+    private String phoneNumber;
     private String location;
+    private String githubUrl;
+    private String linkedInUrl;
 }

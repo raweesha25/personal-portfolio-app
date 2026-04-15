@@ -47,6 +47,21 @@ function HeroSection({ profile }) {
             {heroContent.secondaryAction.label}
           </Link>
         </div>
+
+        {profile?.githubUrl || profile?.linkedInUrl ? (
+          <div className="flex flex-wrap gap-4 text-sm font-semibold text-brand-accent">
+            {profile.githubUrl ? (
+              <a href={profile.githubUrl} target="_blank" rel="noreferrer">
+                GitHub
+              </a>
+            ) : null}
+            {profile.linkedInUrl ? (
+              <a href={profile.linkedInUrl} target="_blank" rel="noreferrer">
+                LinkedIn
+              </a>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="rounded-[2rem] border border-white/80 bg-white/80 p-6 shadow-soft">

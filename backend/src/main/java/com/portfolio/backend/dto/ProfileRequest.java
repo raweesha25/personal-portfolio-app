@@ -22,8 +22,17 @@ public record ProfileRequest(
     @Size(max = 150, message = "Email must not exceed 150 characters")
     String email,
 
+    @Size(max = 40, message = "Phone number must not exceed 40 characters")
+    String phoneNumber,
+
     @NotBlank(message = "Location is required")
     @Size(max = 120, message = "Location must not exceed 120 characters")
-    String location
+    String location,
+
+    @Size(max = 250, message = "GitHub URL must not exceed 250 characters")
+    String githubUrl,
+
+    @Size(max = 250, message = "LinkedIn URL must not exceed 250 characters")
+    String linkedInUrl
 ) {
 }

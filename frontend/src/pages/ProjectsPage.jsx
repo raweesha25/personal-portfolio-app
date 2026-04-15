@@ -34,7 +34,7 @@ function ProjectsPage() {
       ) : null}
 
       {projects.length > 0 ? (
-        <section className="grid gap-6 md:grid-cols-2">
+        <section className="grid gap-6">
           {projects.map((project) => (
             <article
               key={project.id}
@@ -71,6 +71,41 @@ function ProjectsPage() {
                   </a>
                 ) : null}
               </div>
+              {project.title === 'Chocolate Data Warehouse and BI Solution' ? (
+                <ul className="mt-5 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
+                  <li>Designed and implemented an end-to-end data warehousing solution using SQL Server.</li>
+                  <li>Developed ETL pipelines with SSIS for extraction, transformation, and loading.</li>
+                  <li>Built a star schema warehouse with fact and dimension tables.</li>
+                  <li>Implemented slowly changing dimensions to manage historical data.</li>
+                  <li>Created an SSAS OLAP cube and Power BI dashboards for business insights.</li>
+                </ul>
+              ) : null}
+              {project.title === 'Customer Churn Prediction Model' ? (
+                <ul className="mt-5 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
+                  <li>Performed data cleaning and preprocessing on a customer dataset.</li>
+                  <li>Conducted exploratory data analysis to identify churn patterns.</li>
+                  <li>Prepared features and trained Logistic Regression and Random Forest models.</li>
+                  <li>Evaluated model performance using accuracy, precision, recall, and classification metrics.</li>
+                  <li>Identified contract type, tenure, and monthly charges as key churn factors.</li>
+                </ul>
+              ) : null}
+              {project.title === 'Customer Satisfaction Analysis Using R' ? (
+                <ul className="mt-5 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
+                  <li>Cleaned and analyzed a large customer dataset using R.</li>
+                  <li>Applied logistic regression to study customer satisfaction.</li>
+                  <li>Built a prediction model with around 70% accuracy.</li>
+                  <li>Showed that better service quality leads to higher satisfaction.</li>
+                </ul>
+              ) : null}
+              {project.title === 'Insurance Claim Management System (Lumiere)' ? (
+                <ul className="mt-5 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600">
+                  <li>Built a full-stack insurance claim system using MongoDB, Express, React, and Node.js.</li>
+                  <li>Implemented secure authentication with JWT and role-based access.</li>
+                  <li>Integrated real-time notifications using Socket.IO.</li>
+                  <li>Added document handling with Azure Blob Storage and OCR-based extraction.</li>
+                  <li>Developed report generation and filtering features for claim processing.</li>
+                </ul>
+              ) : null}
             </article>
           ))}
         </section>

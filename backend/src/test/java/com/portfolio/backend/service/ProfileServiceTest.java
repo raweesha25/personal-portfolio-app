@@ -36,7 +36,10 @@ class ProfileServiceTest {
             " Full-Stack Developer ",
             " I build portfolio and business web applications. ",
             " raweesha@example.com ",
-            " Colombo, Sri Lanka "
+            " +94 71 777 6610 ",
+            " Colombo, Sri Lanka ",
+            " https://github.com/raweesha25 ",
+            " https://linkedin.com/in/raweesha-madushani "
         );
 
         Profile savedProfile = Profile.builder()
@@ -45,7 +48,10 @@ class ProfileServiceTest {
             .headline("Full-Stack Developer")
             .bio("I build portfolio and business web applications.")
             .email("raweesha@example.com")
+            .phoneNumber("+94 71 777 6610")
             .location("Colombo, Sri Lanka")
+            .githubUrl("https://github.com/raweesha25")
+            .linkedInUrl("https://linkedin.com/in/raweesha-madushani")
             .build();
 
         when(profileRepository.save(any(Profile.class))).thenReturn(savedProfile);
@@ -55,7 +61,10 @@ class ProfileServiceTest {
         assertThat(response.id()).isEqualTo("profile-1");
         assertThat(response.fullName()).isEqualTo("Raweesha Madushani");
         assertThat(response.email()).isEqualTo("raweesha@example.com");
+        assertThat(response.phoneNumber()).isEqualTo("+94 71 777 6610");
         assertThat(response.location()).isEqualTo("Colombo, Sri Lanka");
+        assertThat(response.githubUrl()).isEqualTo("https://github.com/raweesha25");
+        assertThat(response.linkedInUrl()).isEqualTo("https://linkedin.com/in/raweesha-madushani");
     }
 
     @Test
@@ -66,7 +75,10 @@ class ProfileServiceTest {
             .headline("Backend Developer")
             .bio("Focused on Spring Boot and MongoDB")
             .email("raweesha@example.com")
+            .phoneNumber("+94 71 777 6610")
             .location("Sri Lanka")
+            .githubUrl("https://github.com/raweesha25")
+            .linkedInUrl("https://linkedin.com/in/raweesha-madushani")
             .build();
 
         when(profileRepository.findById("profile-2")).thenReturn(Optional.of(profile));
@@ -74,7 +86,9 @@ class ProfileServiceTest {
         ProfileResponse response = profileService.getProfileById("profile-2");
 
         assertThat(response.headline()).isEqualTo("Backend Developer");
+        assertThat(response.phoneNumber()).isEqualTo("+94 71 777 6610");
         assertThat(response.location()).isEqualTo("Sri Lanka");
+        assertThat(response.githubUrl()).isEqualTo("https://github.com/raweesha25");
     }
 
     @Test
